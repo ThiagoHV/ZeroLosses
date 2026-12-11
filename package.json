@@ -1,9 +1,9 @@
 {
-  "name": "zero-loss",
+  "name": "zerolosses",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "ZeroLoss Studio — Compressor de vídeos de alta fidelidade e conversor universal ilimitado 100% local no navegador.",
+  "description": "ZeroLosses Studio — Compressor de vídeos de alta fidelidade e conversor universal ilimitado 100% local no navegador.",
   "scripts": {
     "prepare-vendor": "node scripts/copy-wasm.mjs",
     "dev": "npm run prepare-vendor && vite",

@@ -267,7 +267,7 @@ export const UniversalConverterStudio: React.FC<UniversalConverterStudioProps> =
                     onClick={() =>
                       downloadMultipleAsZip(
                         doneItems.map((d) => ({ blob: d.resultBlob!, filename: d.resultFilename! })),
-                        `zeroloss-lote-${doneItems.length}.zip`
+                        `zerolosses-lote-${doneItems.length}.zip`
                       )
                     }
                     className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20"

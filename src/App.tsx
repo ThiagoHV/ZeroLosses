@@ -118,7 +118,7 @@ export function App() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-base font-extrabold tracking-tight text-zinc-900 dark:text-white">
-                  ZeroLoss
+                  ZeroLosses
                 </span>
                 <span className="rounded-md bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300">
                   Studio
@@ -304,7 +304,7 @@ export function App() {
             </span>
           </div>
           <div className="font-mono text-[11px] text-zinc-400">
-            ZeroLoss Studio • Local Web Compute Engine
+            ZeroLosses Studio • Local Web Compute Engine
           </div>
         </div>
       </footer>

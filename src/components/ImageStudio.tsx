@@ -233,7 +233,7 @@ export const ImageStudio: React.FC<ImageStudioProps> = ({ onBytesSaved }) => {
                     onClick={() =>
                       downloadMultipleAsZip(
                         doneItems.map((d) => ({ blob: d.resultBlob!, filename: d.resultFilename! })),
-                        `zeroloss-imagens-${targetExt}.zip`
+                        `zerolosses-imagens-${targetExt}.zip`
                       )
                     }
                     className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300"

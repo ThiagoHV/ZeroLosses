@@ -40,7 +40,7 @@ export async function getFFmpeg(onStatus?: (msg: string) => void): Promise<FFmpe
         loadedMode = 'mt';
         return ffmpeg;
       } catch (err) {
-        console.warn('[ZeroLoss] Multi-thread FFmpeg failed, falling back to single-thread:', err);
+        console.warn('[ZeroLosses] Multi-thread FFmpeg failed, falling back to single-thread:', err);
       }
     }
 

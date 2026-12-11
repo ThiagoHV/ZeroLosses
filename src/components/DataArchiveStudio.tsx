@@ -23,7 +23,7 @@ import { DropZone } from './DropZone';
 
 const SAMPLE_JSON = JSON.stringify(
   [
-    { id: 1, projeto: 'ZeroLoss Studio', qualidade: 'Visualmente Sem Perda', limite: 'Ilimitado' },
+    { id: 1, projeto: 'ZeroLosses Studio', qualidade: 'Visualmente Sem Perda', limite: 'Ilimitado' },
     { id: 2, projeto: 'Motor GPU WebCodecs', qualidade: 'Hardware Acelerado', limite: '100% Local' },
     { id: 3, projeto: 'FFmpeg Multi-Thread', qualidade: '350+ Formatos', limite: 'Privacidade Total' },
   ],
@@ -59,10 +59,10 @@ export const DataArchiveStudio: React.FC = () => {
     setOutputBlob(null);
     try {
       const parsed = await parseStructuredText(inputText, inFormat);
-      const res = await serializeStructuredData(parsed, outFormat, 'zeroloss_dados');
+      const res = await serializeStructuredData(parsed, outFormat, 'zerolosses_dados');
       const part: BlobPart = typeof res.content === 'string' ? res.content : (res.content as unknown as BlobPart);
       const blob = new Blob([part], { type: res.mime });
-      setOutputBlob({ blob, filename: `zeroloss_dados.${res.ext}` });
+      setOutputBlob({ blob, filename: `zerolosses_dados.${res.ext}` });
       setOutputText(
         typeof res.content === 'string'
           ? res.content
@@ -100,7 +100,7 @@ export const DataArchiveStudio: React.FC = () => {
       const entries = await Promise.all(
         packFiles.map(async (f) => ({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) }))
       );
-      const res = await createArchiveFromFiles(entries, archiveTarget, 'zeroloss-arquivos');
+      const res = await createArchiveFromFiles(entries, archiveTarget, 'zerolosses-arquivos');
       triggerDownload(res.blob, res.filename);
     } catch (err) {
       setArchiveError(err instanceof Error ? err.message : 'Erro ao compactar.');

@@ -145,7 +145,7 @@ export async function extractArchive(file: File): Promise<ArchiveEntry[]> {
 export async function createArchiveFromFiles(
   files: { name: string; data: Uint8Array }[],
   targetExt: 'zip' | 'tar' | 'tar.gz' | 'gz',
-  baseName = 'zeroloss-pack'
+  baseName = 'zerolosses-pack'
 ): Promise<{ blob: Blob; filename: string; mime: string }> {
   if (targetExt === 'zip') {
     const JSZip = (await import('jszip')).default;

@@ -13,7 +13,7 @@ export function triggerDownload(blob: Blob, filename: string) {
 
 export async function downloadMultipleAsZip(
   items: { blob: Blob; filename: string }[],
-  zipFilename = 'zeroloss-arquivos.zip'
+  zipFilename = 'zerolosses-arquivos.zip'
 ) {
   const JSZip = (await import('jszip')).default;
   const zip = new JSZip();

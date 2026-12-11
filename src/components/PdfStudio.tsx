@@ -136,7 +136,7 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ onBytesSaved }) => {
         { pageSize: pdfPageSize, margin: pdfMargin }
       );
       const name =
-        imgFiles.length === 1 ? `${getBaseName(imgFiles[0].file.name)}.pdf` : `zeroloss-imagens-${imgFiles.length}.pdf`;
+        imgFiles.length === 1 ? `${getBaseName(imgFiles[0].file.name)}.pdf` : `zerolosses-imagens-${imgFiles.length}.pdf`;
       setBundleOut({ blob, filename: name });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erro ao criar PDF.');
@@ -152,7 +152,7 @@ export const PdfStudio: React.FC<PdfStudioProps> = ({ onBytesSaved }) => {
     try {
       setProgressText(`Unindo ${mergeFiles.length} PDFs sem perda de qualidade...`);
       const blob = await mergePdfs(mergeFiles.map((m) => m.file));
-      setBundleOut({ blob, filename: `zeroloss-unido-${mergeFiles.length}pdfs.pdf` });
+      setBundleOut({ blob, filename: `zerolosses-unido-${mergeFiles.length}pdfs.pdf` });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erro ao juntar PDFs.');
     } finally {

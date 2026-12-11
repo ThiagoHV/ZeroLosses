@@ -480,7 +480,7 @@ export async function compressPdf(
     const src = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
     src.setTitle('');
     src.setAuthor('');
-    src.setProducer('ZeroLoss Studio');
+    src.setProducer('ZeroLosses Studio');
     const bytes = await src.save({ useObjectStreams: true, addDefaultPage: false });
     options?.onProgress?.(1);
     return new Blob([bytes as unknown as BlobPart], { type: 'application/pdf' });

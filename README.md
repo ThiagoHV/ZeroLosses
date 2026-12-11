@@ -1,4 +1,4 @@
-# ZeroLoss Studio
+# ZeroLosses Studio
 
 Compressor de vídeos de alta fidelidade visual e conversor universal ilimitado, rodando **100% localmente no navegador** (WebCodecs GPU + FFmpeg.wasm Multi-Thread com WORKERFS + PDF.js + pdf-lib + SheetJS + Mammoth + docx).
 

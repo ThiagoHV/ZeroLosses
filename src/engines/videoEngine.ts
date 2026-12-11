@@ -504,7 +504,7 @@ export async function compressOrConvertVideo(
       if (config.engine === 'gpu') {
         throw gpuErr;
       }
-      console.warn('[ZeroLoss] GPU WebCodecs fallback -> FFmpeg.wasm:', gpuErr);
+      console.warn('[ZeroLosses] GPU WebCodecs fallback -> FFmpeg.wasm:', gpuErr);
     }
   }
 

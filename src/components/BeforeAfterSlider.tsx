@@ -19,7 +19,7 @@ export const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
   originalSize,
   processedSize,
   originalLabel = 'Original',
-  processedLabel = 'ZeroLoss',
+  processedLabel = 'ZeroLosses',
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const origVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -122,7 +122,7 @@ export const BeforeAfterSlider: React.FC<BeforeAfterSliderProps> = ({
         }}
         className="relative aspect-video w-full select-none overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-950 cursor-ew-resize"
       >
-        {/* Right / Bottom layer: Processed (ZeroLoss) */}
+        {/* Right / Bottom layer: Processed (ZeroLosses) */}
         {type === 'image' ? (
           <img
             src={processedUrl}

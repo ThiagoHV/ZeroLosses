@@ -885,7 +885,7 @@ export const VideoCompressorStudio: React.FC<VideoCompressorStudioProps> = ({
                   originalSize={result.originalSize}
                   processedSize={result.outputSize}
                   originalLabel="Vídeo Original"
-                  processedLabel={`ZeroLoss (${result.codecUsed})`}
+                  processedLabel={`ZeroLosses (${result.codecUsed})`}
                 />
               )}
               {result.mime.startsWith('audio/') && (
