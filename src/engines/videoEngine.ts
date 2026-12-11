@@ -232,7 +232,7 @@ export function estimateCompression(
   } else {
     let targetMB = config.targetSizeMB;
     if (config.preset === 'ultra-10x') {
-      targetMB = Math.max(2, Math.round((meta.fileSize / (1024 * 1024)) * 0.1 * 10) / 10);
+      targetMB = Math.max(0.25, Math.round((meta.fileSize / (1024 * 1024)) * 0.1 * 100) / 100);
     } else if (config.preset === 'discord-10') {
       targetMB = 9.4;
     } else if (config.preset === 'whatsapp-64') {
@@ -300,7 +300,8 @@ async function pickMediabunnyCodec(
   targetExt: string,
   preferred: VideoCompressionConfig['codec'],
   width: number,
-  height: number
+  height: number,
+  quality?: Quality
 ): Promise<VideoCodec | null> {
   const candidates: VideoCodec[] =
     targetExt === 'webm'
@@ -315,12 +316,11 @@ async function pickMediabunnyCodec(
             ? ['vp9', 'avc']
             : preferred === 'avc'
               ? ['avc']
-              : // 'auto': prefer HEVC/AV1/AVC based on hardware availability, defaulting to super-compatible AVC/HEVC
-                ['avc', 'hevc', 'av1'];
+              : ['avc', 'hevc', 'vp9', 'av1'];
 
   for (const c of candidates) {
     try {
-      const ok = await canEncodeVideo(c, { width, height });
+      const ok = await canEncodeVideo(c, { width, height, quality });
       if (ok) return c;
     } catch {
       // try next
@@ -357,14 +357,20 @@ export async function compressOrConvertVideo(
     try {
       const outH = config.maxHeight > 0 ? Math.min(meta.height, config.maxHeight) : meta.height;
       const scaleRatio = meta.height > 0 ? outH / meta.height : 1;
-      const outW = Math.max(2, Math.round((meta.width * scaleRatio) / 2) * 2);
-      const evenH = Math.max(2, Math.round(outH / 2) * 2);
+      const outW = Math.max(2, Math.floor((meta.width * scaleRatio) / 2) * 2);
+      const evenH = Math.max(2, Math.floor(outH / 2) * 2);
 
-      const chosenCodec = await pickMediabunnyCodec(targetExt, config.codec, outW, evenH);
+      const videoBitrateBps = Math.max(200_000, estimate.videoBitrateKbps * 1000);
+      const videoQuality = new Quality({
+        bitrate: videoBitrateBps,
+        bitrateMode: 'variable',
+      });
+
+      const chosenCodec = await pickMediabunnyCodec(targetExt, config.codec, outW, evenH, videoQuality);
       if (chosenCodec) {
         onProgress?.({
           progress: 0.02,
-          stage: `Inicializando Motor Turbo GPU (${chosenCodec.toUpperCase()})...`,
+          stage: `Inicializando Motor Turbo WebCodecs (${chosenCodec.toUpperCase()})...`,
           engineUsed: 'gpu',
           elapsedSec: 0,
           etaSec: null,
@@ -391,49 +397,81 @@ export async function compressOrConvertVideo(
                 }
               : undefined;
 
-          const audioTargetCodec =
+          const audioBitrateBps = Math.max(64_000, (estimate.audioBitrateKbps || 128) * 1000);
+          const audioTargetCodec: 'aac' | 'opus' | undefined =
             targetExt === 'webm'
-              ? 'opus'
+              ? (await canEncodeAudio('opus'))
+                ? 'opus'
+                : undefined
               : (await canEncodeAudio('aac'))
                 ? 'aac'
                 : (await canEncodeAudio('opus'))
                   ? 'opus'
                   : undefined;
 
-          const videoBitrateBps = Math.max(200_000, estimate.videoBitrateKbps * 1000);
-          const audioBitrateBps = Math.max(64_000, (estimate.audioBitrateKbps || 128) * 1000);
+          // Prefer copying compatible audio (lossless & avoids Chrome AudioEncoder failures!)
+          const shouldCopyAudio =
+            isRemux ||
+            (config.audioMode === 'copy' && targetExt !== 'webm') ||
+            (!audioTargetCodec && targetExt !== 'webm');
 
-          const conversion = await Conversion.init({
+          const buildAudioOpt = () => {
+            if (config.audioMode === 'mute') return { discard: true };
+            if (shouldCopyAudio) return {};
+            if (audioTargetCodec) {
+              return {
+                codec: audioTargetCodec,
+                quality: new Quality({ bitrate: audioBitrateBps }),
+                forceTranscode: targetExt === 'webm' || config.audioMode !== 'copy',
+              };
+            }
+            return {};
+          };
+
+          const needsResize = config.maxHeight > 0 || meta.width % 2 !== 0 || meta.height % 2 !== 0;
+
+          let conversion = await Conversion.init({
             input,
             output,
             showWarnings: false,
             trim: trimOpt,
-            copy: isRemux ? { mode: 'preferred' } : false,
+            copy: isRemux ? { mode: 'preferred' } : { mode: 'preferred' },
             video: isRemux
               ? {}
               : {
                   codec: chosenCodec,
-                  width: config.maxHeight > 0 ? outW : undefined,
-                  height: config.maxHeight > 0 ? evenH : undefined,
+                  width: needsResize ? outW : undefined,
+                  height: needsResize ? evenH : undefined,
                   frameRate: config.fps > 0 ? config.fps : undefined,
-                  quality: new Quality({
-                    bitrate: videoBitrateBps,
-                    bitrateMode: 'variable',
-                  }),
-                  hardwareAcceleration: 'prefer-hardware',
+                  quality: videoQuality,
+                  hardwareAcceleration: 'no-preference',
                   forceTranscode: true,
                 },
-            audio:
-              config.audioMode === 'mute'
-                ? { discard: true }
-                : isRemux || (config.audioMode === 'copy' && targetExt !== 'webm')
-                  ? {}
-                  : {
-                      codec: audioTargetCodec,
-                      quality: new Quality({ bitrate: audioBitrateBps }),
-                      forceTranscode: targetExt === 'webm' || config.audioMode !== 'copy',
-                    },
+            audio: buildAudioOpt(),
           });
+
+          // If audio track couldn't be copied/encoded cleanly, retry letting Mediabunny auto-select audio handling
+          if (!conversion.isValid) {
+            const retryOutput = new Output({ format: outputFormat, target });
+            conversion = await Conversion.init({
+              input,
+              output: retryOutput,
+              showWarnings: false,
+              trim: trimOpt,
+              video: isRemux
+                ? {}
+                : {
+                    codec: chosenCodec,
+                    width: needsResize ? outW : undefined,
+                    height: needsResize ? evenH : undefined,
+                    frameRate: config.fps > 0 ? config.fps : undefined,
+                    quality: videoQuality,
+                    hardwareAcceleration: 'no-preference',
+                    forceTranscode: true,
+                  },
+              audio: config.audioMode === 'mute' ? { discard: true } : {},
+            });
+          }
 
           if (!conversion.isValid) {
             throw new Error('Configuração incompatível com WebCodecs — alternando para FFmpeg Estúdio.');
@@ -502,13 +540,13 @@ export async function compressOrConvertVideo(
     } catch (gpuErr) {
       if (signal?.aborted) throw new Error('Compressão cancelada pelo usuário.');
       if (config.engine === 'gpu') {
-        throw gpuErr;
+        throw gpuErr instanceof Error ? gpuErr : new Error(String(gpuErr));
       }
       console.warn('[ZeroLosses] GPU WebCodecs fallback -> FFmpeg.wasm:', gpuErr);
     }
   }
 
-  // Fallback or explicit FFmpeg.wasm Multi-Thread + WORKERFS Engine
+  // Fallback or explicit FFmpeg.wasm Estúdio Engine
   const ffmpegCodec =
     config.preset === 'remux-lossless'
       ? 'copy'
@@ -518,7 +556,7 @@ export async function compressOrConvertVideo(
           ? 'vp9'
           : 'h264';
 
-  const crf = Math.round(28 - ((config.qualityPercent - 50) / 50) * 11); // 100% -> CRF 17, 85% -> CRF 20, 50% -> CRF 28
+  const crf = Math.round(28 - ((config.qualityPercent - 50) / 50) * 11);
 
   const res = await runFFmpegVideo(file, {
     targetExt,
@@ -529,6 +567,7 @@ export async function compressOrConvertVideo(
         : config.preset === 'visually-lossless'
           ? 'visually-lossless'
           : 'target-size',
+    durationSec: meta.duration,
     crf,
     targetBitrateKbps: estimate.videoBitrateKbps,
     maxHeight: config.maxHeight,
@@ -539,27 +578,33 @@ export async function compressOrConvertVideo(
     signal,
     onProgress: (p) => {
       const elapsedSec = (performance.now() - startedAt) / 1000;
-      const validProg = p.progress >= 0 ? p.progress : 0.1;
-      const etaSec = validProg > 0.05 ? (elapsedSec / validProg) * (1 - validProg) : null;
+      const validProg = Math.max(0.03, Math.min(1, p.progress));
+      const etaSec = validProg > 0.08 ? (elapsedSec / validProg) * (1 - validProg) : null;
       onProgress?.({
         progress: validProg,
         stage: p.stage,
         engineUsed: 'ffmpeg',
         elapsedSec,
         etaSec,
-        speedX: null,
+        speedX: p.speedX ?? null,
         log: p.log,
       });
     },
   });
 
   const elapsedSec = (performance.now() - startedAt) / 1000;
+  const nonVideoTargets = ['mp3', 'wav', 'flac', 'm4a', 'ogg', 'opus', 'aiff', 'ac3', 'gif', 'apng', 'webp', 'png', 'jpg'];
   return {
     blob: res.blob,
     filename: res.filename,
     mime: res.mime,
     engineUsed: 'ffmpeg',
-    codecUsed: config.preset === 'remux-lossless' ? 'STREAM COPY (0% perda)' : ffmpegCodec.toUpperCase(),
+    codecUsed:
+      config.preset === 'remux-lossless'
+        ? 'STREAM COPY (0% perda)'
+        : nonVideoTargets.includes(targetExt)
+          ? targetExt.toUpperCase()
+          : ffmpegCodec.toUpperCase(),
     elapsedSec,
     originalSize: file.size,
     outputSize: res.blob.size,

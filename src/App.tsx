@@ -144,11 +144,7 @@ export function App() {
                 <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
                 <span>{capabilities.webCodecsSupported ? 'GPU WebCodecs' : 'WASM'}</span>
                 <span className="text-zinc-400">•</span>
-                <span>
-                  {capabilities.crossOriginIsolated
-                    ? `MT ${Math.min(capabilities.hardwareConcurrency, 8)}×`
-                    : 'ST'}
-                </span>
+                <span>FFmpeg Estúdio</span>
               </div>
             )}
 

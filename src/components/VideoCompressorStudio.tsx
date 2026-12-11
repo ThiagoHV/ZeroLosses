@@ -119,7 +119,7 @@ export const VideoCompressorStudio: React.FC<VideoCompressorStudioProps> = ({
     qualityPercent: 92,
     maxHeight: 0,
     fps: 0,
-    audioMode: '128k',
+    audioMode: 'copy',
     trimStart: 0,
     trimEnd: 0,
   });
@@ -127,6 +127,7 @@ export const VideoCompressorStudio: React.FC<VideoCompressorStudioProps> = ({
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showLogs, setShowLogs] = useState(false);
   const [running, setRunning] = useState(false);
+  const [liveElapsedSec, setLiveElapsedSec] = useState(0);
   const [progress, setProgress] = useState<VideoCompressionProgress | null>(null);
   const [logs, setLogs] = useState<string[]>([]);
   const [result, setResult] = useState<VideoCompressionResult | null>(null);
@@ -134,6 +135,16 @@ export const VideoCompressorStudio: React.FC<VideoCompressorStudioProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    if (!running) return;
+    const startMs = Date.now();
+    setLiveElapsedSec(0);
+    const id = window.setInterval(() => {
+      setLiveElapsedSec((Date.now() - startMs) / 1000);
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [running]);
 
   useEffect(() => {
     return () => {
@@ -224,7 +235,7 @@ export const VideoCompressorStudio: React.FC<VideoCompressorStudioProps> = ({
         onBytesSaved(res.originalSize - res.outputSize);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro inesperado ao processar o vídeo.');
+      setError(err instanceof Error ? err.message : String(err || 'Erro inesperado ao processar o vídeo.'));
     } finally {
       setRunning(false);
       abortRef.current = null;
@@ -790,7 +801,7 @@ export const VideoCompressorStudio: React.FC<VideoCompressorStudioProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center justify-between text-xs font-mono text-zinc-500">
-                <span>Decorrido: {formatDuration(progress.elapsedSec)}</span>
+                <span>Decorrido: {formatDuration(Math.max(liveElapsedSec, progress.elapsedSec))}</span>
                 {progress.etaSec !== null && <span>Restante aprox.: {formatDuration(progress.etaSec)}</span>}
                 {logs.length > 0 && (
                   <button
